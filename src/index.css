@@ -1,0 +1,38 @@
+/* Tailwind without its preflight reset, so PlopUI's own base styles stay intact. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* While the zoom bar is on screen, lift toasts above it so they never cover it. */
+body:has([data-zoom-bar]) [role="status"][data-backdrop] {
+  bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 5.25rem);
+}
