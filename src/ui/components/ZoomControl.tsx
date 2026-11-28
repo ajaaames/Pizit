@@ -1,5 +1,6 @@
 import { IconButton, MinusIcon, PlusIcon, Slider } from "@plop-ui/react";
 import { FitIcon } from "../icons";
+import { Tip } from "./Tip";
 
 interface Props {
   /** Current zoom, 1 = whole table fits. */
@@ -24,7 +25,9 @@ export function ZoomControl({ zoom, min, max, onZoom, onFit }: Props) {
   const pct = Math.round(zoom * 100);
   return (
     <div className="flex items-center gap-0.5 rounded-2xl border-2 px-1 py-1 sm:gap-2 sm:px-2 sm:py-1.5 border-[var(--plop-ink)] bg-[var(--plop-sheet)] text-[var(--plop-ink)] shadow-[3px_4px_0_rgba(40,72,216,0.25)]">
-      <IconButton icon={<MinusIcon />} label="Zoom out" size="sm" variant="plain" tilt={0} onClick={() => onZoom(clamp(zoom / STEP))} disabled={zoom <= min + 1e-3} />
+      <Tip text="Zoom out a step">
+        <IconButton icon={<MinusIcon />} label="Zoom out" size="sm" variant="plain" tilt={0} onClick={() => onZoom(clamp(zoom / STEP))} disabled={zoom <= min + 1e-3} />
+      </Tip>
       <div className="w-[clamp(88px,26vw,180px)]">
         <Slider
           label={<span className="visually-hidden">Zoom</span>}
@@ -37,11 +40,15 @@ export function ZoomControl({ zoom, min, max, onZoom, onFit }: Props) {
           seed="zoom"
         />
       </div>
-      <IconButton icon={<PlusIcon />} label="Zoom in" size="sm" variant="plain" tilt={0} onClick={() => onZoom(clamp(zoom * STEP))} disabled={zoom >= max - 1e-3} />
+      <Tip text="Zoom in a step">
+        <IconButton icon={<PlusIcon />} label="Zoom in" size="sm" variant="plain" tilt={0} onClick={() => onZoom(clamp(zoom * STEP))} disabled={zoom >= max - 1e-3} />
+      </Tip>
       <span className="hidden min-w-[3.25rem] text-right sm:inline font-mono text-sm font-bold tabular-nums" aria-hidden="true">
         {pct}%
       </span>
-      <IconButton icon={<FitIcon />} label="Fit table to screen" size="sm" variant="plain" tilt={0} onClick={onFit} />
+      <Tip text="See the whole table at once" align="end">
+        <IconButton icon={<FitIcon />} label="Fit table to screen" size="sm" variant="plain" tilt={0} onClick={onFit} />
+      </Tip>
     </div>
   );
 }

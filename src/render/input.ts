@@ -10,9 +10,9 @@ export interface InputCallbacks {
 type Mode = "none" | "press" | "drag" | "pan" | "pinch";
 
 /** How long to hold a piece before it lifts and can be moved. */
-export const HOLD_MS = 320;
+export const HOLD_MS = 180;
 /** Wait this long before showing the hold ring, so quick taps don't flash it. */
-const RING_DELAY_MS = 90;
+const RING_DELAY_MS = 50;
 
 /**
  * Pointer handling for the puzzle canvas (mouse, touch, pen):

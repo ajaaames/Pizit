@@ -36,3 +36,46 @@ img {
 body:has([data-zoom-bar]) [role="status"][data-backdrop] {
   bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 5.25rem);
 }
+
+/*
+ * Tooltip bubbles that open downward from the header and stay on screen.
+ * PlopUI centers a bubble on its trigger; these keep it flush to one edge
+ * so triggers near the screen edge (home, restart) never push it off.
+ */
+.tip-below-start .Tooltip_tip,
+.tip-below-end .Tooltip_tip {
+  bottom: auto;
+  top: calc(100% + 18px);
+  max-width: min(240px, calc(100vw - 1.5rem));
+}
+.tip-below-start .Tooltip_tip {
+  left: -6px;
+  transform: rotate(3deg) scale(0.6);
+  transform-origin: 15% -20%;
+}
+.tip-below-end .Tooltip_tip {
+  left: auto;
+  right: -6px;
+  transform: rotate(3deg) scale(0.6);
+  transform-origin: 85% -20%;
+}
+.tip-below-start .Tooltip_tip::after,
+.tip-below-end .Tooltip_tip::after {
+  bottom: auto;
+  top: -11px;
+}
+.tip-below-start .Tooltip_tip::after {
+  left: 18px;
+  transform: rotate(-135deg) skew(10deg, 10deg);
+}
+.tip-below-end .Tooltip_tip::after {
+  left: auto;
+  right: 14px;
+  transform: rotate(-135deg) skew(10deg, 10deg);
+}
+.tip-below-start:not([data-dismissed]):hover .Tooltip_tip,
+.tip-below-start:not([data-dismissed]):has(:focus-visible) .Tooltip_tip,
+.tip-below-end:not([data-dismissed]):hover .Tooltip_tip,
+.tip-below-end:not([data-dismissed]):has(:focus-visible) .Tooltip_tip {
+  transform: rotate(3deg) scale(1);
+}

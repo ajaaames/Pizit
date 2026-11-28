@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, Heading, IconButton, Progress, Sheet, toast, useHaptics, useInkBurst, useSound } from "@plop-ui/react";
 import type { DropResult } from "../../engine/puzzle";
+import { playComplete, playSuccess } from "../../audio";
 import { restartGame, toSaveRecord } from "../../game";
 import { attachInput } from "../../render/input";
 import { PuzzleRenderer } from "../../render/renderer";
@@ -8,8 +9,9 @@ import { clearGame, saveGame } from "../../storage/db";
 import { useApp, type Game } from "../../store";
 import { formatTime } from "../../timer/timer";
 import { PreviewWindow } from "../components/PreviewWindow";
+import { Tip } from "../components/Tip";
 import { ZoomControl } from "../components/ZoomControl";
-import { EyeIcon, HomeIcon, PauseIcon, PlayIcon, RestartIcon, SoundOffIcon, SoundOnIcon } from "../icons";
+import { EyeIcon, HelpIcon, HomeIcon, PauseIcon, PlayIcon, RestartIcon, SoundOffIcon, SoundOnIcon } from "../icons";
 
 interface Stats {
   connected: number;
@@ -43,6 +45,7 @@ export function Play() {
   const [zoomRange, setZoomRange] = useState<[number, number]>([0.6, 8]);
   const [showDone, setShowDone] = useState(() => !!game?.puzzle.completed);
   const [confirmRestart, setConfirmRestart] = useState(false);
+  const [help, setHelp] = useState(false);
   const timeUpShown = useRef(false);
   const burst = useInkBurst();
   const burstRef = useRef(burst);
@@ -124,10 +127,9 @@ export function Play() {
     });
 
     const afterMove = (r: DropResult) => {
-      if (r.connected || r.locked) {
-        fx.current.playSound("up");
-        fx.current.haptics.tap();
-      }
+      if (r.completed) playComplete();
+      else if (r.connected || r.locked) playSuccess();
+      if (r.connected || r.locked) fx.current.haptics.tap();
       if (r.completed) {
         game.timer.finish();
         renderer.startReveal();
@@ -200,23 +202,26 @@ export function Play() {
   useEffect(() => {
     const r = rendererRef.current;
     if (!r || !game) return;
-    r.dimmed = paused;
+    // The clock stops and the table dims while the pause card or the how-to-play card is open.
+    const halted = paused || help;
+    r.dimmed = halted;
     r.requestRender();
-    inputRef.current?.setEnabled(!paused);
-    if (paused) game.timer.pause();
+    inputRef.current?.setEnabled(!halted);
+    if (halted) game.timer.pause();
     else if (!game.puzzle.completed) game.timer.start();
-  }, [paused, game]);
+  }, [paused, help, game]);
 
   // Escape closes the topmost overlay.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (confirmRestart) setConfirmRestart(false);
+      else if (help) setHelp(false);
       else if (paused) setPaused(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [confirmRestart, paused]);
+  }, [confirmRestart, help, paused]);
 
   if (!game) return null;
 
@@ -252,8 +257,10 @@ export function Play() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="relative z-10 flex items-start gap-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:items-center sm:gap-3 sm:px-5">
-        <IconButton icon={<HomeIcon />} label="Back to home (progress is saved)" size="sm" variant="plain" onClick={leave} />
+      <header className="relative z-[25] flex flex-wrap items-start gap-x-2 gap-y-1 sm:flex-nowrap px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:items-center sm:gap-x-3 sm:px-5">
+        <Tip text="Back to the home screen. Your progress is saved." place="below" align="start">
+          <IconButton icon={<HomeIcon />} label="Back to home (progress is saved)" size="sm" variant="plain" onClick={leave} />
+        </Tip>
         <div className="min-w-0 flex-1 pt-px">
           <div className="truncate text-base font-bold leading-tight">{game.title}</div>
           <div className="flex flex-wrap items-center gap-x-3 text-sm leading-snug">
@@ -276,33 +283,44 @@ export function Play() {
         <div className="hidden w-44 shrink-0 md:block">
           <Progress label="Progress" value={stats.connected} max={stats.total} valueText={`${stats.connected} of ${stats.total}`} tone="mint" />
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <IconButton
-            icon={paused ? <PlayIcon /> : <PauseIcon />}
-            label={paused ? "Resume" : "Pause"}
-            size="sm"
-            variant={paused ? "mustard" : "plain"}
-            onClick={() => setPaused((p) => !p)}
-            disabled={done}
-          />
-          <IconButton
-            icon={<EyeIcon />}
-            label={preview ? "Hide picture" : "Show picture"}
-            size="sm"
-            variant={preview ? "periwinkle" : "plain"}
-            onClick={() => setPreview((p) => !p)}
-            aria-pressed={preview}
-            disabled={done}
-          />
-          <IconButton
-            icon={prefs.sound ? <SoundOnIcon /> : <SoundOffIcon />}
-            label={prefs.sound ? "Sound off" : "Sound on"}
-            size="sm"
-            variant="plain"
-            onClick={() => setPrefs({ sound: !prefs.sound })}
-            aria-pressed={prefs.sound}
-          />
-          <IconButton icon={<RestartIcon />} label="Restart puzzle" size="sm" variant="plain" onClick={() => setConfirmRestart(true)} />
+        <div className="flex w-full shrink-0 items-center justify-end gap-1.5 sm:w-auto sm:gap-2">
+          <Tip text={paused ? "Carry on. The clock starts again." : "Stop the clock and rest the table."} place="below">
+            <IconButton
+              icon={paused ? <PlayIcon /> : <PauseIcon />}
+              label={paused ? "Resume" : "Pause"}
+              size="sm"
+              variant={paused ? "mustard" : "plain"}
+              onClick={() => setPaused((p) => !p)}
+              disabled={done}
+            />
+          </Tip>
+          <Tip text={preview ? "Hide the picture window." : "Peek at the finished picture in a window you can move."} place="below">
+            <IconButton
+              icon={<EyeIcon />}
+              label={preview ? "Hide picture" : "Show picture"}
+              size="sm"
+              variant={preview ? "periwinkle" : "plain"}
+              onClick={() => setPreview((p) => !p)}
+              aria-pressed={preview}
+              disabled={done}
+            />
+          </Tip>
+          <Tip text={prefs.sound ? "Mute all game sounds." : "Play a chime when a piece lands in the right place."} place="below">
+            <IconButton
+              icon={prefs.sound ? <SoundOnIcon /> : <SoundOffIcon />}
+              label={prefs.sound ? "Sound off" : "Sound on"}
+              size="sm"
+              variant="plain"
+              onClick={() => setPrefs({ sound: !prefs.sound })}
+              aria-pressed={prefs.sound}
+            />
+          </Tip>
+          <Tip text="How to play: controls and tips." place="below" align="end">
+            <IconButton icon={<HelpIcon />} label="How to play" size="sm" variant={help ? "periwinkle" : "plain"} onClick={() => setHelp(true)} aria-haspopup="dialog" />
+          </Tip>
+          <Tip text="Scatter all the pieces again and reset the timer." place="below" align="end">
+            <IconButton icon={<RestartIcon />} label="Restart puzzle" size="sm" variant="plain" onClick={() => setConfirmRestart(true)} />
+          </Tip>
         </div>
       </header>
 
@@ -343,6 +361,49 @@ export function Play() {
               <div className="mt-3">
                 <Button onClick={() => setPaused(false)} iconLeft={<PlayIcon />} autoFocus>
                   Resume
+                </Button>
+              </div>
+            </Sheet>
+          </div>
+        )}
+
+        {help && (
+          <div
+            className="absolute inset-0 z-40 flex items-center justify-center bg-[rgba(20,16,40,0.35)] p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="help-title"
+          >
+            <Sheet tape="periwinkle" tilt={-0.5} className="flex max-h-full w-full max-w-md flex-col gap-4 overflow-hidden p-6">
+              <Heading level={2} scribble={false} writeOn={false} id="help-title">
+                How to play
+              </Heading>
+              <ul className="m-0 flex min-h-0 list-none flex-col gap-3 overflow-y-auto p-0 pr-2 text-[var(--plop-ink)]">
+                {turns && (
+                  <li>
+                    <strong>Tap a piece</strong> to turn it a quarter turn clockwise. Pieces only join when they face the same way.
+                  </li>
+                )}
+                <li>
+                  <strong>Press and hold a piece</strong> for a moment, then drag to move it. Drop it near its neighbour and it snaps in.
+                </li>
+                <li>
+                  <strong>Drag empty space</strong> to move around the table.
+                </li>
+                <li>
+                  <strong>Pinch, scroll or use the zoom bar</strong> (bottom right) to get closer or see more.
+                </li>
+                <li>
+                  <strong>Joined pieces move together.</strong> Finish by joining every piece into one picture.
+                </li>
+                <li>
+                  <strong>Stuck?</strong> The eye button shows the finished picture. Hover any button to see what it does.
+                </li>
+              </ul>
+              <p className="m-0 text-sm text-[var(--plop-ink)]">The clock is paused while this card is open.</p>
+              <div>
+                <Button onClick={() => setHelp(false)} autoFocus>
+                  Got it
                 </Button>
               </div>
             </Sheet>

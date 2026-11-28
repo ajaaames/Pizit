@@ -77,7 +77,7 @@ Dragging a piece before the hold ring completes pans the table instead, so you w
 
 ### The controls on screen
 
-- **Top right:** pause, show/hide picture, sound on/off, restart. Home and the puzzle name are on the left, with your progress and time.
+- **Top right:** pause, show/hide picture, sound on/off (off by default; on gives a pick-up tick and a chime when a piece lands in the right place), how to play (the **?** button opens the instructions card and stops the clock while open), restart. Home and the puzzle name are on the left, with your progress and time. Hover (or keyboard-focus) any button to see a short note on what it does.
 - **Bottom right:** the zoom bar (slider, − and +, current zoom, fit to screen). Zoom runs from 0.6× to 8× of the "whole table" view.
 - **Picture window:** the eye button opens a small floating picture of the finished puzzle. Drag its title bar (or use the arrow keys) to move it anywhere. It never sits on the board, so you work from the picture the way you would from a box lid.
 
@@ -262,7 +262,7 @@ flowchart LR
 - **Rotation.** A tap turns a group one step clockwise around its own centre, then checks for connections, so turning a piece into place can connect it straight away. Rotation is stored as a step count, so saves stay exact.
 - **Board lock.** An upright group dropped near its true spot on the board locks in place and can no longer be moved.
 - **Rendering.** Each piece is clipped from the picture once into its own sprite with a light and dark bevel, plus a separate blurred shadow sprite. A frame is then just `drawImage` calls for the pieces on screen. This keeps dragging smooth even at 144 or more pieces.
-- **Hold to move.** The hold time is `HOLD_MS` in `src/render/input.ts` (about a third of a second).
+- **Hold to move.** The hold time is `HOLD_MS` in `src/render/input.ts` (180 ms by default).
 
 ---
 
@@ -315,7 +315,7 @@ Ideas, not promises:
 
 - A piece tray on phones for very large puzzles
 - Edge-pieces-first helper
-- Sound effects pack and a nicer snap sound
+- More sound effects, such as a richer set of snap sounds. A synthesized success chime and finish fanfare (`src/audio.ts`) are already in.
 - Share a puzzle as a link (needs a backend)
 - Cloud saves and accounts (needs a backend)
 - Scheduled reminders for unfinished puzzles (needs push notifications and a backend)
